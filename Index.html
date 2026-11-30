@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roti Kharcha Tracker</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:sans-serif; }
+  body { background:#f0f2f5; padding:15px; max-width:500px; margin:auto; }
+
+  h1 { font-size:22px; text-align:center; margin-bottom:15px; color:#333; }
+
+  .card {
+    background:#fff; border-radius:12px; padding:15px;
+    margin-bottom:15px; box-shadow:0 2px 8px rgba(0,0,0,.08);
+  }
+
+  .summary { display:flex; gap:10px; text-align:center; }
+  .summary div { flex:1; }
+  .summary .label { font-size:12px; color:#888; }
+  .summary .value { font-size:20px; font-weight:bold; }
+  .green { color:#2e7d32; }
+  .red { color:#c62828; }
+  .blue { color:#1565c0; }
+
+  input, button {
+    width:100%; padding:12px; margin-bottom:10px;
+    border-radius:8px; border:1px solid #ddd; font-size:16px;
+  }
+  button {
+    background:#1565c0; color:#fff; border:none;
+    font-weight:bold; cursor:pointer;
+  }
+  button:active { background:#0d47a1; }
+
+  .entry {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 0; border-bottom:1px solid #eee;
+  }
+  .entry:last-child { border-bottom:none; }
+  .entry .info { font-size:14px; }
+  .entry .date { font-size:11px; color:#999; }
+  .entry .amt { font-weight:bold; }
+  .del {
+    background:#ffebee; color:#c62828; border:none;
+    padding:6px 10px; border-radius:6px; font-size:12px;
+    cursor:pointer; margin-left:10px;
+  }
+</style>
+</head>
+<body>
+
+<h1>🍞 Roti Kharcha Tracker</h1>
+
+<!-- Summary -->
+<div class="card">
+  <div class="summary">
+    <div>
+      <div class="label">Mila (Total)</div>
+      <div class="value green" id="totalIn">₹0</div>
+    </div>
+    <div>
+      <div class="label">Kharcha</div>
+      <div class="value red" id="totalOut">₹0</div>
+    </div>
+    <div>
+      <div class="label">Bacha</div>
+      <div class="value blue" id="balance">₹0</div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Entry -->
+<div class="card">
+  <input type="text" id="note" placeholder="Kya kaam? (jaise: roti, sabzi)">
+  <input type="number" id="amount" placeholder="Paisa (₹)">
+  <button onclick="addEntry('in')">➕ Paisa Mila (In)</button>
+  <button onclick="addEntry('out')" style="background:#c62828;">➖ Kharcha (Out)</button>
+</div>
+
+<!-- History -->
+<div class="card">
+  <h3 style="font-size:16px; margin-bottom:10px;">📜 Hisaab</h3>
+  <div id="history"></div>
+</div>
+
+<script>
+  // data load
+  let entries = JSON.parse(localStorage.getItem('rotiTracker') || '[]');
+
+  function save() {
+    localStorage.setItem('rotiTracker', JSON.stringify(entries));
+    render();
+  }
+
+  function addEntry(type) {
+    const note = document.getElementById('note').value.trim();
+    const amount = parseFloat(document.getElementById('amount').value);
+
+    if (!amount || amount <= 0) {
+      alert('Sahi paisa daalo!');
+      return;
+    }
+
+    entries.unshift({
+      id: Date.now(),
+      type: type,
+      note: note || (type === 'in' ? 'Paisa mila' : 'Kharcha'),
+      amount: amount,
+      date: new Date().toLocaleDateString('hi-IN'),
+      time: new Date().toLocaleTimeString('hi-IN', {hour:'2-digit', minute:'2-digit'})
+    });
+
+    document.getElementById('note').value = '';
+    document.getElementById('amount').value = '';
+    save();
+  }
+
+  function deleteEntry(id) {
+    entries = entries.filter(e => e.id !== id);
+    save();
+  }
+
+  function render() {
+    let totalIn = 0, totalOut = 0;
+
+    entries.forEach(e => {
+      if (e.type === 'in') totalIn += e.amount;
+      else totalOut += e.amount;
+    });
+
+    document.getElementById('totalIn').textContent = '₹' + totalIn;
+    document.getElementById('totalOut').textContent = '₹' + totalOut;
+    document.getElementById('balance').textContent = '₹' + (totalIn - totalOut);
+
+    const history = document.getElementById('history');
+    if (entries.length === 0) {
+      history.innerHTML = '<p style="color:#999; text-align:center; padding:20px;">Abhi koi hisaab nahi hai. Upar se add karo.</p>';
+      return;
+    }
+
+    history.innerHTML = entries.map(e => `
+      <div class="entry">
+        <div class="info">
+          ${e.type === 'in' ? '🟢' : '🔴'} ${e.note}
+          <div class="date">${e.date} • ${e.time}</div>
+        </div>
+        <div style="display:flex; align-items:center;">
+          <span class="amt ${e.type === 'in' ? 'green' : 'red'}">
+            ${e.type === 'in' ? '+' : '-'}₹${e.amount}
+          </span>
+          <button class="del" onclick="deleteEntry(${e.id})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  render();
+</script>
+</body>
+</html>
